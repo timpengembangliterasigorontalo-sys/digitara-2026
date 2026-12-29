@@ -1,0 +1,2208 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DIGITARA 2026 — Sistem Penilaian Karya Digital</title>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+
+  <!-- SheetJS (xlsx) untuk baca & ekspor file Excel DIGITARA.xlsx -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            digitara: {
+              50: '#eef4ff',
+              100: '#d9e6ff',
+              500: '#2563eb',
+              600: '#1d4ed8',
+              700: '#1e3a8a',
+              800: '#172554',
+              900: '#0f172a',
+            },
+            gold: {
+              400: '#fbbf24',
+              500: '#f59e0b',
+              600: '#d97706',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Custom scrollbar & print styling */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.4); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.7); }
+
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff !important; color: #0f172a !important; }
+      .print-full { max-width: 100% !important; padding: 0 !important; margin: 0 !important; box-shadow: none !important; border: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased transition-colors duration-200 min-h-screen flex flex-col">
+
+  <!-- ==================== HEADER / NAVBAR ==================== -->
+  <header class="sticky top-0 z-40 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 gap-3">
+        <!-- Brand Logo -->
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-700 via-blue-600 to-amber-500 flex items-center justify-center text-white shadow-md shrink-0">
+            <i class="fa-solid fa-award text-lg"></i>
+          </div>
+          <div class="truncate">
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 dark:text-white leading-tight truncate">
+              DIGITARA <span class="text-amber-500">2026</span>
+            </h1>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium truncate">
+              Sistem Penilaian Karya Digital
+            </p>
+          </div>
+        </div>
+
+        <!-- Right Controls: Active Judge & Dark Mode -->
+        <div class="flex items-center gap-2 sm:gap-3">
+          <!-- Cloud Sync Button & Status -->
+          <button id="cloudSyncBtn" onclick="syncFromCloud(false)" title="Sinkronkan Data dengan Google Sheets" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-900/30 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-xs font-semibold transition-colors cursor-pointer">
+            <i id="cloudSyncIcon" class="fa-solid fa-cloud text-xs"></i>
+            <span id="cloudSyncLabel" class="hidden md:inline">Cloud Aktif</span>
+          </button>
+
+          <!-- Active Judge Selector -->
+          <div class="flex items-center gap-2 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-1.5">
+            <i class="fa-solid fa-user-tie text-blue-600 dark:text-blue-400 text-xs sm:text-sm"></i>
+            <label for="headerJudgeSelect" class="sr-only">Juri Aktif</label>
+            <select id="headerJudgeSelect" onchange="setActiveJudge(this.value)" class="bg-transparent text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 focus:outline-none max-w-[130px] sm:max-w-[200px] truncate cursor-pointer">
+            </select>
+          </div>
+
+          <!-- Dark Mode Toggle -->
+          <button id="darkModeBtn" onclick="toggleDarkMode()" title="Ubah Tema Terang/Gelap" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-amber-400 border border-slate-200 dark:border-slate-700 transition-colors">
+            <i id="darkModeIcon" class="fa-solid fa-moon text-sm"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="flex items-center gap-1 overflow-x-auto pb-2 -mb-px" aria-label="Navigasi Utama">
+        <button onclick="switchTab('database')" id="tab-database" class="nav-tab flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all">
+          <i class="fa-solid fa-database"></i>
+          <span>Database Peserta</span>
+        </button>
+        <button onclick="switchTab('penilaian')" id="tab-penilaian" class="nav-tab flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all">
+          <i class="fa-solid fa-clipboard-check"></i>
+          <span>Form Penilaian</span>
+        </button>
+        <button onclick="switchTab('rekap')" id="tab-rekap" class="nav-tab flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all">
+          <i class="fa-solid fa-ranking-star"></i>
+          <span>Rekap Semua Juri</span>
+        </button>
+        <button onclick="switchTab('juri')" id="tab-juri" class="nav-tab flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all">
+          <i class="fa-solid fa-users-gear"></i>
+          <span>Kelola Juri</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- ==================== TAB 1: DATABASE PESERTA ==================== -->
+    <section id="view-database" class="tab-view space-y-6">
+      <!-- Top Stats Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Peserta</span>
+            <span class="w-9 h-9 rounded-xl bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400 flex items-center justify-center"><i class="fa-solid fa-users"></i></span>
+          </div>
+          <p id="statTotalParticipants" class="text-2xl sm:text-3xl font-extrabold mt-2 text-slate-900 dark:text-white">0</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Terdaftar di database</p>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Juri</span>
+            <span class="w-9 h-9 rounded-xl bg-amber-100 dark:bg-amber-900/40 text-amber-600 dark:text-amber-400 flex items-center justify-center"><i class="fa-solid fa-gavel"></i></span>
+          </div>
+          <p id="statTotalJudges" class="text-2xl sm:text-3xl font-extrabold mt-2 text-slate-900 dark:text-white">0</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Dewan juri aktif</p>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Dinilai Juri Ini</span>
+            <span class="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center"><i class="fa-solid fa-check-double"></i></span>
+          </div>
+          <p id="statScoredByActive" class="text-2xl sm:text-3xl font-extrabold mt-2 text-slate-900 dark:text-white">0/0</p>
+          <p id="statActiveJudgeLabel" class="text-xs text-slate-500 dark:text-slate-400 mt-1 truncate">Progres penilaian</p>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Entri Nilai</span>
+            <span class="w-9 h-9 rounded-xl bg-purple-100 dark:bg-purple-900/40 text-purple-600 dark:text-purple-400 flex items-center justify-center"><i class="fa-solid fa-chart-simple"></i></span>
+          </div>
+          <p id="statTotalEvaluations" class="text-2xl sm:text-3xl font-extrabold mt-2 text-slate-900 dark:text-white">0</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Dari semua juri</p>
+        </div>
+      </div>
+
+      <!-- Upload Excel Database Card -->
+      <div class="bg-gradient-to-br from-blue-700 via-blue-800 to-slate-900 rounded-2xl p-5 sm:p-6 text-white shadow-lg border border-blue-600/30">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+          <div class="space-y-2 max-w-2xl">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/20 border border-amber-400/40 text-amber-300 text-xs font-semibold">
+              <i class="fa-solid fa-file-excel"></i> Integrasi Database DIGITARA.xlsx
+            </div>
+            <h2 class="text-xl sm:text-2xl font-bold">Unggah Database Peserta (Excel / CSV)</h2>
+            <p class="text-sm text-blue-100 leading-relaxed">
+              Unggah file <strong>DIGITARA.xlsx</strong> untuk mengambil otomatis <em>Nama Peserta</em>, <em>Asal Sekolah</em>, <em>Nama Aplikasi</em>, dan <em>Bentuk Konten</em>. Anda juga dapat memetakan kolom secara fleksibel sebelum diimpor.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3 shrink-0">
+            <input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleExcelUpload(event)" />
+            <button onclick="document.getElementById('excelFileInput').click()" class="flex items-center gap-2 px-5 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm shadow-md transition-all cursor-pointer">
+              <i class="fa-solid fa-cloud-arrow-up"></i>
+              <span>Upload DIGITARA.xlsx</span>
+            </button>
+            <button onclick="downloadExcelTemplate()" class="flex items-center gap-2 px-4 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-sm border border-white/20 transition-all cursor-pointer">
+              <i class="fa-solid fa-download"></i>
+              <span>Template Excel</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Participant List Card -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+        <div class="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <h3 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">Daftar Peserta & Aplikasi</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Klik tombol "Nilai" untuk langsung mengisi penilaian peserta menggunakan juri aktif.</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <!-- Search -->
+            <div class="relative flex-1 sm:flex-none">
+              <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+              <input type="text" id="dbSearchInput" oninput="renderParticipantsTable()" placeholder="Cari nama, sekolah, aplikasi..." class="w-full sm:w-56 pl-8 pr-3 py-2 text-sm rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+
+            <!-- Filter Category -->
+            <select id="dbCategoryFilter" onchange="renderParticipantsTable()" class="px-3 py-2 text-sm rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="ALL">Semua Bentuk Konten</option>
+              <option value="Media Interaktif">Media Interaktif</option>
+              <option value="Lab Maya">Lab Maya</option>
+              <option value="Gim Edukasi">Gim Edukasi</option>
+            </select>
+
+            <!-- Add Manual Participant -->
+            <button onclick="openParticipantModal()" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition-colors">
+              <i class="fa-solid fa-plus"></i>
+              <span>Tambah</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 text-xs uppercase tracking-wider border-b border-slate-200 dark:border-slate-800">
+                <th class="py-3.5 px-4 font-semibold w-12 text-center">No</th>
+                <th class="py-3.5 px-4 font-semibold">Nama Peserta</th>
+                <th class="py-3.5 px-4 font-semibold">Asal Sekolah</th>
+                <th class="py-3.5 px-4 font-semibold">Nama Aplikasi</th>
+                <th class="py-3.5 px-4 font-semibold">Bentuk Konten</th>
+                <th class="py-3.5 px-4 font-semibold text-center">Status Juri Aktif</th>
+                <th class="py-3.5 px-4 font-semibold text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="participantsTableBody" class="divide-y divide-slate-200 dark:divide-slate-800 text-sm">
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: FORM PENILAIAN ==================== -->
+    <section id="view-penilaian" class="tab-view hidden space-y-6">
+      <!-- Top Selection Bar -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-4">
+          <div>
+            <h2 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <i class="fa-solid fa-clipboard-check text-blue-600 dark:text-blue-400"></i>
+              Lembar Penilaian DIGITARA 2026
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+              Juri Penilai Aktif: <strong id="formActiveJudgeName" class="text-blue-600 dark:text-blue-400"></strong>
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="formSavedBadge" class="hidden inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">
+              <i class="fa-solid fa-circle-check"></i> Sudah Dinilai
+            </span>
+            <button onclick="resetCurrentForm()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition-colors">
+              <i class="fa-solid fa-rotate-left mr-1"></i> Reset Skor
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+          <!-- Participant Picker -->
+          <div class="md:col-span-7">
+            <label for="evalParticipantSelect" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+              Pilih Peserta & Aplikasi
+            </label>
+            <select id="evalParticipantSelect" onchange="loadEvaluationForm(this.value)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </select>
+          </div>
+
+          <!-- Content Type Selector -->
+          <div class="md:col-span-5">
+            <label for="evalContentTypeSelect" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+              Ketentuan Bentuk Konten
+            </label>
+            <select id="evalContentTypeSelect" onchange="onContentTypeChanged(this.value)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="Media Interaktif">1. Media Interaktif (8 Indikator)</option>
+              <option value="Lab Maya">2. Lab Maya (11 Indikator)</option>
+              <option value="Gim Edukasi">3. Gim Edukasi (11 Indikator)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Participant Info Summary Banner -->
+        <div id="evalParticipantInfo" class="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200/70 dark:border-blue-900/50 text-sm">
+          <div>
+            <span class="text-[11px] font-semibold uppercase text-slate-500 dark:text-slate-400 block">Nama Peserta</span>
+            <span id="infoNamaPeserta" class="font-bold text-slate-900 dark:text-white">-</span>
+          </div>
+          <div>
+            <span class="text-[11px] font-semibold uppercase text-slate-500 dark:text-slate-400 block">Asal Sekolah</span>
+            <span id="infoAsalSekolah" class="font-semibold text-slate-800 dark:text-slate-200">-</span>
+          </div>
+          <div>
+            <span class="text-[11px] font-semibold uppercase text-slate-500 dark:text-slate-400 block">Nama Aplikasi</span>
+            <span id="infoNamaAplikasi" class="font-bold text-blue-700 dark:text-blue-400">-</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Scoring Layout: Main Criteria + Sticky Live Score Summary -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Left 8 cols: Criteria Sections -->
+        <div class="lg:col-span-8 space-y-6">
+
+          <!-- SECTION 1: KETENTUAN BENTUK KONTEN -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+            <div class="px-5 py-4 bg-gradient-to-r from-blue-700 to-blue-600 text-white flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-amber-300">Ketentuan 1 • Bobot 70%</span>
+                <h3 id="contentCriteriaTitle" class="text-base sm:text-lg font-bold">Ketentuan Bentuk Konten: Media Interaktif</h3>
+              </div>
+              <span class="px-3 py-1 rounded-full bg-white/15 text-xs font-semibold">Skala 1 – 4</span>
+            </div>
+
+            <!-- Scale Legend -->
+            <div class="px-5 py-2.5 bg-slate-50 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 dark:text-slate-400">
+              <span><strong class="text-slate-900 dark:text-white">1</strong> = Kurang</span>
+              <span><strong class="text-slate-900 dark:text-white">2</strong> = Cukup</span>
+              <span><strong class="text-slate-900 dark:text-white">3</strong> = Baik</span>
+              <span><strong class="text-slate-900 dark:text-white">4</strong> = Sangat Baik</span>
+            </div>
+
+            <!-- Dynamic Criteria List -->
+            <div id="contentCriteriaContainer" class="divide-y divide-slate-200 dark:divide-slate-800">
+            </div>
+          </div>
+
+          <!-- SECTION 2: KETENTUAN ORISINALITAS -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+            <div class="px-5 py-4 bg-gradient-to-r from-amber-600 to-amber-500 text-white flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-amber-100">Ketentuan 2 • Bobot 30%</span>
+                <h3 class="text-base sm:text-lg font-bold">Ketentuan Orisinalitas (a – h)</h3>
+              </div>
+              <button type="button" onclick="markAllOriginality(true)" class="px-3 py-1 rounded-full bg-white/20 hover:bg-white/30 text-xs font-semibold transition-colors">
+                <i class="fa-solid fa-check-double mr-1"></i> Semua Memenuhi
+              </button>
+            </div>
+
+            <div class="px-5 py-2.5 bg-amber-50/70 dark:bg-amber-950/20 border-b border-slate-200 dark:border-slate-800 text-xs text-amber-900 dark:text-amber-300">
+              <i class="fa-solid fa-circle-info mr-1"></i>
+              Setiap konten yang diajukan wajib memenuhi seluruh ketentuan orisinalitas berikut. Tandai <strong>Memenuhi</strong> atau <strong>Tidak Memenuhi</strong>.
+            </div>
+
+            <div id="originalityCriteriaContainer" class="divide-y divide-slate-200 dark:divide-slate-800">
+            </div>
+          </div>
+
+          <!-- Catatan Juri -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+            <label for="evalNotes" class="block text-sm font-bold text-slate-900 dark:text-white mb-2">
+              <i class="fa-solid fa-comment-dots text-blue-500 mr-1.5"></i> Catatan / Masukan Juri (Opsional)
+            </label>
+            <textarea id="evalNotes" rows="3" placeholder="Tuliskan catatan apresiasi, saran perbaikan, atau temuan orisinalitas..." class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+          </div>
+        </div>
+
+        <!-- Right 4 cols: Sticky Score Summary -->
+        <div class="lg:col-span-4 lg:sticky lg:top-32 space-y-4">
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-md space-y-5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-base font-bold text-slate-900 dark:text-white">Ringkasan Nilai</h3>
+              <span id="livePredikatBadge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">-</span>
+            </div>
+
+            <!-- Big Total Score -->
+            <div class="text-center py-5 rounded-2xl bg-gradient-to-br from-slate-900 to-blue-950 text-white shadow-inner">
+              <span class="text-xs uppercase tracking-widest text-blue-200 font-semibold">Nilai Akhir Juri</span>
+              <div id="liveFinalScore" class="text-5xl font-extrabold tracking-tight mt-1 text-amber-400">0.00</div>
+              <span class="text-[11px] text-slate-300 mt-1 block">Skala 0 – 100</span>
+            </div>
+
+            <!-- Score Breakdown -->
+            <div class="space-y-3 text-sm">
+              <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                <div class="flex items-center justify-between font-semibold">
+                  <span class="text-slate-600 dark:text-slate-300">Bentuk Konten (70%)</span>
+                  <span id="liveContentScore" class="text-blue-600 dark:text-blue-400 font-bold">0.00</span>
+                </div>
+                <div class="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-full mt-2 overflow-hidden">
+                  <div id="liveContentBar" class="h-full bg-blue-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+                <p id="liveContentProgress" class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">0 dari 8 indikator terisi</p>
+              </div>
+
+              <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                <div class="flex items-center justify-between font-semibold">
+                  <span class="text-slate-600 dark:text-slate-300">Orisinalitas (30%)</span>
+                  <span id="liveOrigScore" class="text-amber-600 dark:text-amber-400 font-bold">0.00</span>
+                </div>
+                <div class="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-full mt-2 overflow-hidden">
+                  <div id="liveOrigBar" class="h-full bg-amber-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+                <p id="liveOrigProgress" class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">0 dari 8 ketentuan memenuhi</p>
+              </div>
+
+              <!-- Originality Warning Box -->
+              <div id="origWarningBox" class="hidden p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300 flex items-start gap-2">
+                <i class="fa-solid fa-triangle-exclamation mt-0.5 shrink-0"></i>
+                <span>Terdapat ketentuan orisinalitas yang <strong>Tidak Memenuhi</strong>. Periksa kembali kelayakan karya peserta.</span>
+              </div>
+            </div>
+
+            <!-- Save Action Button -->
+            <button onclick="saveEvaluation()" class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-500 hover:to-blue-600 text-white font-bold text-sm shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer">
+              <i class="fa-solid fa-floppy-disk"></i>
+              <span>Simpan Nilai Penilaian</span>
+            </button>
+
+            <button onclick="goToNextUnscored()" class="w-full py-2.5 px-4 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-xs transition-colors flex items-center justify-center gap-2 cursor-pointer">
+              <span>Peserta Belum Dinilai Berikutnya</span>
+              <i class="fa-solid fa-arrow-right"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: REKAP NILAI SEMUA JURI ==================== -->
+    <section id="view-rekap" class="tab-view hidden space-y-6">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden print-full">
+        <!-- Header & Actions -->
+        <div class="p-5 border-b border-slate-200 dark:border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <i class="fa-solid fa-ranking-star text-amber-500"></i>
+              Rekapitulasi Nilai Semua Juri — DIGITARA 2026
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+              Rata-rata otomatis dari seluruh juri yang telah memberikan penilaian. Klik baris untuk melihat rincian tiap juri.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 no-print">
+            <button onclick="syncFromCloud(false)" class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm transition-colors cursor-pointer">
+              <i class="fa-solid fa-arrows-rotate"></i>
+              <span>Sinkron Cloud</span>
+            </button>
+            <button onclick="exportRecapToExcel()" class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition-colors cursor-pointer">
+              <i class="fa-solid fa-file-excel"></i>
+              <span>Ekspor Excel</span>
+            </button>
+            <button onclick="window.print()" class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 dark:bg-slate-700 hover:bg-slate-700 dark:hover:bg-slate-600 text-white text-sm font-semibold shadow-sm transition-colors cursor-pointer">
+              <i class="fa-solid fa-print"></i>
+              <span>Cetak / PDF</span>
+            </button>
+            <button onclick="exportBackupJSON()" title="Cadangkan seluruh data (Peserta, Juri, Nilai)" class="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-semibold border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer">
+              <i class="fa-solid fa-download"></i>
+              <span class="hidden sm:inline">Backup</span>
+            </button>
+            <input type="file" id="jsonImportInput" accept=".json" class="hidden" onchange="importBackupJSON(event)" />
+            <button onclick="document.getElementById('jsonImportInput').click()" title="Pulihkan data dari file Backup JSON" class="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-semibold border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer">
+              <i class="fa-solid fa-upload"></i>
+              <span class="hidden sm:inline">Restore</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="px-5 py-3.5 bg-slate-50 dark:bg-slate-800/40 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center gap-3 no-print">
+          <div class="relative flex-1 min-w-[200px] max-w-sm">
+            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+            <input type="text" id="recapSearchInput" oninput="renderRecapTable()" placeholder="Cari peserta, sekolah, atau aplikasi..." class="w-full pl-8 pr-3 py-2 text-sm rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+
+          <select id="recapCategoryFilter" onchange="renderRecapTable()" class="px-3 py-2 text-sm rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="ALL">Semua Bentuk Konten</option>
+            <option value="Media Interaktif">Media Interaktif</option>
+            <option value="Lab Maya">Lab Maya</option>
+            <option value="Gim Edukasi">Gim Edukasi</option>
+          </select>
+
+          <select id="recapSortSelect" onchange="renderRecapTable()" class="px-3 py-2 text-sm rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="rank">Urutkan: Peringkat Tertinggi</option>
+            <option value="name">Urutkan: Nama Peserta (A-Z)</option>
+            <option value="school">Urutkan: Asal Sekolah (A-Z)</option>
+          </select>
+        </div>
+
+        <!-- Dynamic Recap Table -->
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse" id="recapTable">
+            <thead id="recapTableHead"></thead>
+            <tbody id="recapTableBody" class="divide-y divide-slate-200 dark:divide-slate-800 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: KELOLA JURI ==================== -->
+    <section id="view-juri" class="tab-view hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Form Tambah Juri -->
+        <div class="lg:col-span-4">
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+            <h3 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <i class="fa-solid fa-user-plus text-blue-600 dark:text-blue-400"></i>
+              <span id="judgeFormTitle">Tambah Juri Penilai</span>
+            </h3>
+            <input type="hidden" id="editJudgeId" value="" />
+            <div>
+              <label for="judgeNameInput" class="block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">Nama Lengkap & Gelar Juri</label>
+              <input type="text" id="judgeNameInput" placeholder="Contoh: Dr. Budi Santoso, M.Pd." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div>
+              <label for="judgeRoleInput" class="block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">Instansi / Jabatan</label>
+              <input type="text" id="judgeRoleInput" placeholder="Contoh: Balai Teknologi Pendidikan" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div class="flex items-center gap-2 pt-1">
+              <button onclick="saveJudge()" class="flex-1 py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm transition-colors cursor-pointer">
+                <i class="fa-solid fa-check mr-1"></i> Simpan Juri
+              </button>
+              <button id="cancelJudgeEditBtn" onclick="resetJudgeForm()" class="hidden py-2.5 px-3.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-sm font-semibold cursor-pointer">
+                Batal
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Daftar Juri -->
+        <div class="lg:col-span-8">
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+            <div class="p-5 border-b border-slate-200 dark:border-slate-800">
+              <h3 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">Daftar Dewan Juri DIGITARA 2026</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Pilih juri sebagai penilai aktif untuk mulai menginput nilai pada tab Form Penilaian.</p>
+            </div>
+            <div id="judgesListContainer" class="divide-y divide-slate-200 dark:divide-slate-800">
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="border-t border-slate-200 dark:border-slate-800 py-4 text-center text-xs text-slate-500 dark:text-slate-400 no-print">
+    Aplikasi Penilaian <strong>DIGITARA 2026</strong> • Terhubung ke <strong>Google Sheets Cloud</strong> & tersimpan otomatis di browser.
+  </footer>
+
+  <!-- ==================== MODAL: EXCEL COLUMN MAPPING ==================== -->
+  <div id="excelMappingModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
+      <div class="p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div>
+          <h3 class="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <i class="fa-solid fa-table-columns text-emerald-500"></i> Pemetaan Kolom Excel
+          </h3>
+          <p id="excelFileNameLabel" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5"></p>
+        </div>
+        <button onclick="closeModal('excelMappingModal')" class="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">Kolom Nama Peserta *</label>
+            <select id="mapColNama" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">Kolom Asal Sekolah *</label>
+            <select id="mapColSekolah" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">Kolom Nama Aplikasi *</label>
+            <select id="mapColAplikasi" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">Kolom Bentuk Konten (Opsional)</label>
+            <select id="mapColKategori" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm"></select>
+          </div>
+        </div>
+
+        <!-- Import Mode -->
+        <div class="flex flex-wrap items-center gap-4 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-sm">
+          <span class="font-semibold text-slate-700 dark:text-slate-300">Mode Impor:</span>
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="radio" name="excelImportMode" value="replace" checked class="accent-blue-600" />
+            <span>Ganti semua data lama</span>
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="radio" name="excelImportMode" value="append" class="accent-blue-600" />
+            <span>Tambahkan ke data yang ada</span>
+          </label>
+        </div>
+
+        <!-- Preview Table -->
+        <div>
+          <p class="text-xs font-semibold uppercase text-slate-500 dark:text-slate-400 mb-2">Pratinjau Data (5 Baris Pertama)</p>
+          <div class="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl">
+            <table class="w-full text-xs text-left">
+              <thead id="excelPreviewHead" class="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"></thead>
+              <tbody id="excelPreviewBody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-4 border-t border-slate-200 dark:border-slate-800 flex items-center justify-end gap-2 bg-slate-50 dark:bg-slate-900">
+        <button onclick="closeModal('excelMappingModal')" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800">Batal</button>
+        <button onclick="confirmExcelImport()" class="px-5 py-2 rounded-xl text-sm font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-sm">Impor Sekarang</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: TAMBAH / EDIT PESERTA ==================== -->
+  <div id="participantModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
+      <div class="p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <h3 id="participantModalTitle" class="text-lg font-bold text-slate-900 dark:text-white">Tambah Peserta</h3>
+        <button onclick="closeModal('participantModal')" class="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="p-5 space-y-4">
+        <input type="hidden" id="editParticipantId" value="" />
+        <div>
+          <label class="block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">Nama Peserta *</label>
+          <input type="text" id="pNamaInput" placeholder="Nama lengkap peserta" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">Asal Sekolah *</label>
+          <input type="text" id="pSekolahInput" placeholder="Contoh: SMA Negeri 1 Gorontalo" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">Nama Aplikasi *</label>
+          <input type="text" id="pAplikasiInput" placeholder="Judul aplikasi/karya digital" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">Bentuk Konten</label>
+          <select id="pKategoriInput" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="Media Interaktif">Media Interaktif</option>
+            <option value="Lab Maya">Lab Maya</option>
+            <option value="Gim Edukasi">Gim Edukasi</option>
+          </select>
+        </div>
+      </div>
+      <div class="p-4 border-t border-slate-200 dark:border-slate-800 flex items-center justify-end gap-2 bg-slate-50 dark:bg-slate-900">
+        <button onclick="closeModal('participantModal')" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800">Batal</button>
+        <button onclick="saveParticipant()" class="px-5 py-2 rounded-xl text-sm font-bold bg-blue-600 hover:bg-blue-700 text-white">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: DETAIL REKAP PER PESERTA ==================== -->
+  <div id="detailRecapModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-2xl w-full max-h-[88vh] flex flex-col border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
+      <div class="p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div>
+          <h3 id="detailModalTitle" class="text-lg font-bold text-slate-900 dark:text-white">Rincian Penilaian</h3>
+          <p id="detailModalSubtitle" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5"></p>
+        </div>
+        <button onclick="closeModal('detailRecapModal')" class="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div id="detailModalBody" class="p-5 overflow-y-auto space-y-4"></div>
+      <div class="p-4 border-t border-slate-200 dark:border-slate-800 flex justify-end bg-slate-50 dark:bg-slate-900">
+        <button onclick="closeModal('detailRecapModal')" class="px-5 py-2 rounded-xl text-sm font-bold bg-slate-800 dark:bg-slate-700 text-white">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: KONFIRMASI (NO NATIVE CONFIRM) ==================== -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-sm w-full border border-slate-200 dark:border-slate-800 shadow-2xl p-5 space-y-4">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl bg-rose-100 dark:bg-rose-900/40 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-triangle-exclamation text-lg"></i>
+        </div>
+        <div>
+          <h3 id="confirmModalTitle" class="text-base font-bold text-slate-900 dark:text-white">Konfirmasi</h3>
+          <p id="confirmModalMessage" class="text-sm text-slate-600 dark:text-slate-400 mt-1"></p>
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button onclick="closeModal('confirmModal')" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">Batal</button>
+        <button id="confirmModalActionBtn" class="px-4 py-2 rounded-xl text-sm font-bold bg-rose-600 hover:bg-rose-700 text-white">Ya, Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm pointer-events-none no-print"></div>
+
+  <!-- ==================== APPLICATION JAVASCRIPT ==================== -->
+  <script>
+    /**
+     * ============================================================================
+     * 0. KONFIGURASI KONEKSI GOOGLE APPS SCRIPT (CLOUD SYNC)
+     * ============================================================================
+     */
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzsxbKEBxxhAkNIE3RGSTv_avnw0H6Vb-ywHSG74u1Ku8sJCBRspbxG84Iti-GD5WOFMg/exec';
+    let isCloudSyncing = false;
+
+    function setCloudSyncUI(status) {
+      const icon = document.getElementById('cloudSyncIcon');
+      const label = document.getElementById('cloudSyncLabel');
+      const btn = document.getElementById('cloudSyncBtn');
+      if (!icon || !label || !btn) return;
+
+      if (status === 'syncing') {
+        icon.className = 'fa-solid fa-arrows-rotate fa-spin text-xs';
+        label.textContent = 'Menyinkronkan...';
+      } else if (status === 'error') {
+        icon.className = 'fa-solid fa-cloud-exclamation text-xs';
+        label.textContent = 'Mode Offline';
+        btn.className = 'flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-50 dark:bg-amber-900/30 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 text-xs font-semibold transition-colors cursor-pointer';
+      } else {
+        icon.className = 'fa-solid fa-cloud-check text-xs';
+        label.textContent = 'Cloud Aktif';
+        btn.className = 'flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-900/30 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-xs font-semibold transition-colors cursor-pointer';
+      }
+    }
+
+    // Kirim 1 data penilaian ke Google Sheets (action: savePenilaian)
+    async function kirimPenilaianKeSheet(dataPenilaian) {
+      setCloudSyncUI('syncing');
+      try {
+        const res = await fetch(SCRIPT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'savePenilaian',
+            data: dataPenilaian
+          })
+        });
+        const hasil = await res.json();
+        if (hasil.status === 'success') {
+          setCloudSyncUI('ok');
+          return true;
+        }
+        throw new Error(hasil.message || 'Gagal simpan');
+      } catch (err) {
+        console.error('Error kirimPenilaianKeSheet:', err);
+        setCloudSyncUI('error');
+        return false;
+      }
+    }
+
+    // Sinkronkan seluruh daftar peserta ke Google Sheets (action: syncPeserta)
+    async function syncPesertaToCloud() {
+      setCloudSyncUI('syncing');
+      try {
+        const payload = appState.participants.map(p => ({
+          id: p.id,
+          nama: p.name,
+          sekolah: p.school,
+          aplikasi: p.appName,
+          kategori: p.category
+        }));
+        const res = await fetch(SCRIPT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'syncPeserta',
+            data: payload
+          })
+        });
+        const hasil = await res.json();
+        if (hasil.status === 'success') {
+          setCloudSyncUI('ok');
+          return true;
+        }
+        throw new Error(hasil.message || 'Gagal sync peserta');
+      } catch (err) {
+        console.error('Error syncPesertaToCloud:', err);
+        setCloudSyncUI('error');
+        return false;
+      }
+    }
+
+    // Sinkronkan seluruh daftar juri ke Google Sheets (action: syncJuri)
+    async function syncJuriToCloud() {
+      setCloudSyncUI('syncing');
+      try {
+        const payload = appState.judges.map(j => ({
+          id: j.id,
+          nama: j.name
+        }));
+        const res = await fetch(SCRIPT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'syncJuri',
+            data: payload
+          })
+        });
+        const hasil = await res.json();
+        if (hasil.status === 'success') {
+          setCloudSyncUI('ok');
+          return true;
+        }
+        throw new Error(hasil.message || 'Gagal sync juri');
+      } catch (err) {
+        console.error('Error syncJuriToCloud:', err);
+        setCloudSyncUI('error');
+        return false;
+      }
+    }
+
+    // Tarik seluruh data (Peserta, Juri, Penilaian) dari Google Sheets
+    async function syncFromCloud(silent = false) {
+      if (isCloudSyncing) return;
+      isCloudSyncing = true;
+      setCloudSyncUI('syncing');
+
+      try {
+        const res = await fetch(`${SCRIPT_URL}?action=getAll`);
+        const hasil = await res.json();
+        if (hasil.status !== 'success') {
+          throw new Error(hasil.message || 'Respon tidak valid');
+        }
+
+        // 1. Sinkronkan Peserta jika sudah ada di Sheet
+        if (Array.isArray(hasil.peserta) && hasil.peserta.length > 0) {
+          appState.participants = hasil.peserta.map(r => ({
+            id: String(r.ID_Peserta || ('p_' + Math.random().toString(36).slice(2, 8))),
+            name: String(r.Nama_Peserta || '-'),
+            school: String(r.Asal_Sekolah || '-'),
+            appName: String(r.Nama_Aplikasi || '-'),
+            category: normalizeCategory(r.Bentuk_Konten)
+          }));
+        }
+
+        // 2. Sinkronkan Juri jika sudah ada di Sheet
+        if (Array.isArray(hasil.juri) && hasil.juri.length > 0) {
+          const existingRoles = {};
+          appState.judges.forEach(j => { existingRoles[j.id] = j.role; });
+
+          appState.judges = hasil.juri.map(r => {
+            const jId = String(r.ID_Juri || ('j_' + Math.random().toString(36).slice(2, 8)));
+            return {
+              id: jId,
+              name: String(r.Nama_Juri || 'Juri'),
+              role: existingRoles[jId] || 'Dewan Juri DIGITARA 2026'
+            };
+          });
+        }
+
+        // 3. Sinkronkan Penilaian dari Semua Juri
+        if (Array.isArray(hasil.penilaian) && hasil.penilaian.length > 0) {
+          hasil.penilaian.forEach(row => {
+            let detail = {};
+            try {
+              detail = row.Detail_JSON ? JSON.parse(row.Detail_JSON) : {};
+            } catch (_) {
+              detail = {};
+            }
+
+            const pId = String(row.ID_Peserta || '');
+            let jId = detail.judgeId || '';
+            if (!jId && row.Nama_Juri) {
+              const matchedJudge = appState.judges.find(j => j.name === String(row.Nama_Juri));
+              if (matchedJudge) jId = matchedJudge.id;
+            }
+            if (!pId || !jId) return;
+
+            const key = `${pId}__${jId}`;
+            appState.evaluations[key] = {
+              participantId: pId,
+              judgeId: jId,
+              contentType: normalizeCategory(row.Bentuk_Konten),
+              contentScores: detail.contentScores || {},
+              originality: detail.originality || {},
+              contentScore: Number(row.Skor_Konten) || 0,
+              origScore: Number(row.Skor_Orisinalitas) || 0,
+              finalScore: Number(row.Nilai_Akhir) || 0,
+              hasOrigViolation: Boolean(detail.hasOrigViolation),
+              notes: String(row.Catatan || ''),
+              updatedAt: row.Timestamp || new Date().toISOString()
+            };
+          });
+        }
+
+        persistState();
+        renderHeaderJudges();
+        renderStats();
+        if (currentTab === 'database') renderParticipantsTable();
+        else if (currentTab === 'penilaian') {
+          populateEvalParticipantDropdown();
+          loadEvaluationForm(currentEvalParticipantId || (appState.participants[0] && appState.participants[0].id));
+        } else if (currentTab === 'rekap') renderRecapTable();
+        else if (currentTab === 'juri') renderJudgesList();
+
+        setCloudSyncUI('ok');
+        if (!silent) showToast('Data berhasil disinkronkan dari Google Sheets!', 'success');
+      } catch (err) {
+        console.error('Error syncFromCloud:', err);
+        setCloudSyncUI('error');
+        if (!silent) showToast('Gagal terhubung ke Google Sheets. Menggunakan data lokal.', 'error');
+      } finally {
+        isCloudSyncing = false;
+      }
+    }
+
+    /**
+     * ============================================================================
+     * 1. KETENTUAN PENILAIAN RESMI DIGITARA 2026 (SESUAI PANDUAN YANG DIUNGGAH)
+     * ============================================================================
+     */
+    const CONTENT_CRITERIA = {
+      'Media Interaktif': [
+        'Seluruh elemen (tombol, tautan, aset) berfungsi normal tanpa kesalahan (error) dan memiliki waktu respons yang wajar.',
+        'Memiliki minimal 3 kali interaksi yang relevan dengan materi dapat berupa memilih jawaban, mencocokkan gambar, mengurutkan langkah, atau simulasi interaktif lainnya.',
+        'Umpan balik langsung, jelas, dan mudah dipahami contoh: memberikan informasi jawaban benar atau salah.',
+        'Materi mudah dinavigasi secara mandiri: tersedia tombol berikutnya/kembali yang konsisten; tidak ada langkah berulang yang membingungkan.',
+        'Menggunakan ilustrasi yang relevan dan mampu menarik minat murid.',
+        'Kontras warna antara teks, ikon, dan latar belakang terjaga. Tidak ada animasi atau elemen dekoratif yang menutupi informasi utama.',
+        'Menggunakan ikon dan warna yang konsisten untuk fungsi yang sama, dengan ukuran tombol/elemen interaktif yang proporsional.',
+        'Menggunakan skala 16:9.'
+      ],
+      'Lab Maya': [
+        'Seluruh elemen (tombol, interaksi, aset) berfungsi normal tanpa kesalahan (error) dan memiliki waktu respons yang wajar.',
+        'Memberikan respons langsung secara visual, audio, atau teks (mis. perubahan warna cairan atau hasil ukur) yang sesuai dengan input variabel dari murid.',
+        'Simulasi bersifat interaktif dua arah: memungkinkan murid memilih alat, mengatur variabel, serta menjalankan simulasi secara mandiri dengan alur yang logis.',
+        'Memiliki minimal 3 kali interaksi yang memungkinkan eksplorasi lanjutan, seperti membandingkan skenario berbeda atau melakukan simulasi spesifik.',
+        'Navigasi dibuat intuitif dan memudahkan pengguna mengetahui langkah berikutnya secara mandiri.',
+        'Setiap tahapan eksperimen dapat diakses kembali tanpa harus mengulang dari awal.',
+        'Jika terdiri atas beberapa langkah, tersedia indikator progres atau panduan langkah misal: "Langkah 1 dari 4".',
+        'Jika terdapat pertanyaan lanjutan, pertanyaan mendorong penerapan ilmu berupa studi kasus, soal penerapan, atau pertanyaan reflektif.',
+        'Tombol, alat, dan indikator mudah dikenali melalui label atau ikon yang jelas dan konsisten.',
+        'Desain antarmuka bersih dan terstruktur, menggunakan visual yang proporsional dan warna yang selaras.',
+        'Menggunakan skala 16:9.'
+      ],
+      'Gim Edukasi': [
+        'Gim berjalan lancar tanpa kesalahan (bug), tidak ada tautan mati, transisi antar level mulus, dan waktu muat (loading) yang wajar.',
+        'Setiap interaksi memberikan respons atau umpan balik secara langsung dalam bentuk visual dan/atau audio.',
+        'Memuat mekanisme permainan yang dinamis: drag & drop, fill in the blank, mencocokkan, mengurutkan, menghubungkan, memilih jawaban, atau mekanisme lain yang terintegrasi dalam tantangan gim.',
+        'Menggunakan minimal 3 kali interaksi/tantangan yang relevan dengan materi melalui metode tantangan, eksplorasi, atau pemecahan masalah.',
+        'Navigasi permainan bersifat intuitif sehingga pengguna dapat dengan mudah memahami dan menentukan langkah berikutnya secara mandiri.',
+        'Tersedia alur penyelesaian misi (pathway) yang jelas, terstruktur, dan mudah diikuti.',
+        'Tersedia indikator progres yang jelas: level, jumlah misi tersisa, atau tahapan yang sedang dijalani.',
+        'Menggunakan gamifikasi berbasis peristiwa, tantangan, eksplorasi kontekstual, pemecahan masalah, atau simulasi tematik.',
+        'Elemen visual (karakter, tombol, latar) konsisten, memiliki kontras tinggi, dan teks mudah dibaca proporsional sesuai ukuran layar.',
+        'Hasil akhir dan skor ditampilkan secara jelas sebagai bentuk apresiasi pencapaian murid.',
+        'Animasi dan suara memperkuat suasana permainan, namun tidak berlebihan sehingga tidak mengganggu fokus pada materi inti.'
+      ]
+    };
+
+    const ORIGINALITY_CRITERIA = [
+      { key: 'a', text: 'Konten merupakan produk orisinal peserta dan belum pernah dipublikasikan sebelumnya.' },
+      { key: 'b', text: 'Tidak mengandung plagiarisme dalam bentuk apapun.' },
+      { key: 'c', text: 'Tidak menggunakan produk orang lain baik sebagian maupun seluruhnya tanpa izin.' },
+      { key: 'd', text: 'Tidak melanggar hak kekayaan intelektual pihak lain.' },
+      { key: 'e', text: 'Mencantumkan sumber/referensi/credit pada setiap elemen sajian yang bukan produk orisinal penyusun.' },
+      { key: 'f', text: 'Tidak terdapat aset (gambar, audio, video, teks) yang melanggar ketentuan hak cipta/copyright.' },
+      { key: 'g', text: 'Jika konten dibuat dengan bantuan Kecerdasan Artifisial, wajib dituliskan keterangan yang jelas, contoh: "Gambar ini dibuat oleh Kecerdasan Artifisial".' },
+      { key: 'h', text: 'Peserta wajib menandatangani surat pernyataan keaslian konten. Apabila di kemudian hari ditemukan pelanggaran terhadap ketentuan orisinalitas, penyelenggara berhak membatalkan keikutsertaan atau hasil penetapan peserta.' }
+    ];
+
+    /**
+     * ============================================================================
+     * 2. APPLICATION STATE & DEFAULT DATA
+     * ============================================================================
+     */
+    const STORAGE_KEY = 'DIGITARA_2026_STATE_V1';
+
+    const DEFAULT_STATE = {
+      darkMode: false,
+      activeJudgeId: 'j1',
+      judges: [
+        { id: 'j1', name: 'Dr. Ahmad Fauzi, M.Pd.', role: 'Juri 1 — Pakar Media Pembelajaran' },
+        { id: 'j2', name: 'Siti Rahmawati, M.Kom.', role: 'Juri 2 — Praktisi Teknologi Pendidikan' },
+        { id: 'j3', name: 'Budi Pratama, S.Pd., Gr.', role: 'Juri 3 — Pengembang Konten Digital' }
+      ],
+      participants: [
+        { id: 'p1', name: 'Andi Saputra', school: 'SMA Negeri 1 Gorontalo', appName: 'ChemLab Virtual Titrasi', category: 'Lab Maya' },
+        { id: 'p2', name: 'Nadia Putri Lestari', school: 'SMP Negeri 2 Kota Gorontalo', appName: 'Petualangan Aksara Nusantara', category: 'Gim Edukasi' },
+        { id: 'p3', name: 'Rizky Ramadhan', school: 'SMK Negeri 1 Limboto', appName: 'Modul Interaktif Jaringan Dasar', category: 'Media Interaktif' }
+      ],
+      // Key format: `${participantId}__${judgeId}`
+      evaluations: {}
+    };
+
+    let appState = loadState();
+    let currentTab = 'database';
+    let currentEvalParticipantId = null;
+    let draftContentScores = {};     // { index: 1..4 }
+    let draftOriginality = {};       // { 'a': true/false }
+    let pendingExcelRows = [];       // Temporary buffer for Excel import preview
+    let pendingExcelHeaders = [];
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            ...DEFAULT_STATE,
+            ...parsed,
+            judges: Array.isArray(parsed.judges) && parsed.judges.length ? parsed.judges : DEFAULT_STATE.judges,
+            participants: Array.isArray(parsed.participants) ? parsed.participants : DEFAULT_STATE.participants,
+            evaluations: parsed.evaluations || {}
+          };
+        }
+      } catch (err) {
+        console.error('Gagal memuat state:', err);
+      }
+      // Respect OS dark mode on first visit
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      return { ...DEFAULT_STATE, darkMode: prefersDark };
+    }
+
+    function persistState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (err) {
+        showToast('Gagal menyimpan data ke browser (penyimpanan penuh).', 'error');
+      }
+    }
+
+    /**
+     * ============================================================================
+     * 3. DARK MODE & NAVIGATION
+     * ============================================================================
+     */
+    function applyDarkMode() {
+      const html = document.documentElement;
+      const icon = document.getElementById('darkModeIcon');
+      if (appState.darkMode) {
+        html.classList.add('dark');
+        icon.className = 'fa-solid fa-sun text-sm';
+      } else {
+        html.classList.remove('dark');
+        icon.className = 'fa-solid fa-moon text-sm';
+      }
+    }
+
+    function toggleDarkMode() {
+      appState.darkMode = !appState.darkMode;
+      persistState();
+      applyDarkMode();
+    }
+
+    function switchTab(tabName) {
+      currentTab = tabName;
+      document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`view-${tabName}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.classList.remove('bg-blue-600', 'text-white', 'shadow-sm');
+        btn.classList.add('text-slate-600', 'dark:text-slate-300', 'hover:bg-slate-100', 'dark:hover:bg-slate-800');
+      });
+
+      const activeBtn = document.getElementById(`tab-${tabName}`);
+      activeBtn.classList.remove('text-slate-600', 'dark:text-slate-300', 'hover:bg-slate-100', 'dark:hover:bg-slate-800');
+      activeBtn.classList.add('bg-blue-600', 'text-white', 'shadow-sm');
+
+      if (tabName === 'database') {
+        renderStats();
+        renderParticipantsTable();
+      } else if (tabName === 'penilaian') {
+        populateEvalParticipantDropdown();
+        if (!currentEvalParticipantId && appState.participants.length > 0) {
+          currentEvalParticipantId = appState.participants[0].id;
+        }
+        loadEvaluationForm(currentEvalParticipantId);
+      } else if (tabName === 'rekap') {
+        renderRecapTable();
+        syncFromCloud(true);
+      } else if (tabName === 'juri') {
+        renderJudgesList();
+      }
+    }
+
+    /**
+     * ============================================================================
+     * 4. HEADER & STATS RENDERING
+     * ============================================================================
+     */
+    function renderHeaderJudges() {
+      const select = document.getElementById('headerJudgeSelect');
+      if (!appState.judges.some(j => j.id === appState.activeJudgeId) && appState.judges.length > 0) {
+        appState.activeJudgeId = appState.judges[0].id;
+      }
+      select.innerHTML = appState.judges.map(j =>
+        `<option value="${j.id}" ${j.id === appState.activeJudgeId ? 'selected' : ''}>${escapeHtml(j.name)}</option>`
+      ).join('');
+    }
+
+    function setActiveJudge(judgeId) {
+      appState.activeJudgeId = judgeId;
+      persistState();
+      renderHeaderJudges();
+      renderStats();
+      if (currentTab === 'database') renderParticipantsTable();
+      if (currentTab === 'penilaian') loadEvaluationForm(currentEvalParticipantId);
+      if (currentTab === 'juri') renderJudgesList();
+      const j = getActiveJudge();
+      showToast(`Juri aktif diganti ke: ${j ? j.name : ''}`, 'info');
+    }
+
+    function getActiveJudge() {
+      return appState.judges.find(j => j.id === appState.activeJudgeId) || appState.judges[0];
+    }
+
+    function renderStats() {
+      const totalP = appState.participants.length;
+      const totalJ = appState.judges.length;
+      const activeJ = getActiveJudge();
+      let scoredByActive = 0;
+
+      appState.participants.forEach(p => {
+        if (activeJ && appState.evaluations[`${p.id}__${activeJ.id}`]) {
+          scoredByActive++;
+        }
+      });
+
+      const totalEvals = Object.keys(appState.evaluations).filter(key => {
+        const [pId, jId] = key.split('__');
+        return appState.participants.some(p => p.id === pId) && appState.judges.some(j => j.id === jId);
+      }).length;
+
+      document.getElementById('statTotalParticipants').textContent = totalP;
+      document.getElementById('statTotalJudges').textContent = totalJ;
+      document.getElementById('statScoredByActive').textContent = `${scoredByActive}/${totalP}`;
+      document.getElementById('statActiveJudgeLabel').textContent = activeJ ? activeJ.name : '-';
+      document.getElementById('statTotalEvaluations').textContent = totalEvals;
+    }
+
+    /**
+     * ============================================================================
+     * 5. DATABASE PESERTA & EXCEL IMPORT (DIGITARA.xlsx)
+     * ============================================================================
+     */
+    function getCategoryBadge(category) {
+      const styles = {
+        'Media Interaktif': 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300',
+        'Lab Maya': 'bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300',
+        'Gim Edukasi': 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300'
+      };
+      const cls = styles[category] || 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300';
+      return `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold ${cls}">${escapeHtml(category)}</span>`;
+    }
+
+    function renderParticipantsTable() {
+      const tbody = document.getElementById('participantsTableBody');
+      const query = (document.getElementById('dbSearchInput').value || '').toLowerCase().trim();
+      const catFilter = document.getElementById('dbCategoryFilter').value;
+      const activeJ = getActiveJudge();
+
+      const filtered = appState.participants.filter(p => {
+        const matchQuery = !query ||
+          p.name.toLowerCase().includes(query) ||
+          p.school.toLowerCase().includes(query) ||
+          p.appName.toLowerCase().includes(query);
+        const matchCat = catFilter === 'ALL' || p.category === catFilter;
+        return matchQuery && matchCat;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="7" class="py-10 text-center text-slate-500 dark:text-slate-400">
+              <i class="fa-solid fa-folder-open text-3xl mb-2 opacity-50 block"></i>
+              Tidak ada data peserta yang cocok. Unggah file <strong>DIGITARA.xlsx</strong> atau klik <strong>Tambah</strong>.
+            </td>
+          </tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((p, idx) => {
+        const evalObj = activeJ ? appState.evaluations[`${p.id}__${activeJ.id}`] : null;
+        const statusHtml = evalObj
+          ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">
+               <i class="fa-solid fa-check"></i> ${evalObj.finalScore.toFixed(2)}
+             </span>`
+          : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+               Belum Dinilai
+             </span>`;
+
+        return `
+          <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
+            <td class="py-3.5 px-4 text-center font-medium text-slate-500">${idx + 1}</td>
+            <td class="py-3.5 px-4 font-bold text-slate-900 dark:text-white">${escapeHtml(p.name)}</td>
+            <td class="py-3.5 px-4 text-slate-600 dark:text-slate-300">${escapeHtml(p.school)}</td>
+            <td class="py-3.5 px-4 font-semibold text-blue-700 dark:text-blue-400">${escapeHtml(p.appName)}</td>
+            <td class="py-3.5 px-4">${getCategoryBadge(p.category)}</td>
+            <td class="py-3.5 px-4 text-center">${statusHtml}</td>
+            <td class="py-3.5 px-4 text-right whitespace-nowrap">
+              <div class="inline-flex items-center gap-1.5">
+                <button onclick="startEvaluating('${p.id}')" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-colors cursor-pointer">
+                  <i class="fa-solid fa-pen-to-square mr-1"></i> Nilai
+                </button>
+                <button onclick="openParticipantModal('${p.id}')" title="Edit Peserta" class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 cursor-pointer">
+                  <i class="fa-solid fa-pencil text-xs"></i>
+                </button>
+                <button onclick="confirmDeleteParticipant('${p.id}')" title="Hapus Peserta" class="p-1.5 rounded-lg bg-rose-50 dark:bg-rose-900/30 hover:bg-rose-100 dark:hover:bg-rose-900/50 text-rose-600 dark:text-rose-400 cursor-pointer">
+                  <i class="fa-solid fa-trash text-xs"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function startEvaluating(participantId) {
+      currentEvalParticipantId = participantId;
+      switchTab('penilaian');
+    }
+
+    function openParticipantModal(participantId = null) {
+      const title = document.getElementById('participantModalTitle');
+      document.getElementById('editParticipantId').value = participantId || '';
+      if (participantId) {
+        const p = appState.participants.find(x => x.id === participantId);
+        if (!p) return;
+        title.textContent = 'Edit Data Peserta';
+        document.getElementById('pNamaInput').value = p.name;
+        document.getElementById('pSekolahInput').value = p.school;
+        document.getElementById('pAplikasiInput').value = p.appName;
+        document.getElementById('pKategoriInput').value = p.category;
+      } else {
+        title.textContent = 'Tambah Peserta Baru';
+        document.getElementById('pNamaInput').value = '';
+        document.getElementById('pSekolahInput').value = '';
+        document.getElementById('pAplikasiInput').value = '';
+        document.getElementById('pKategoriInput').value = 'Media Interaktif';
+      }
+      openModal('participantModal');
+    }
+
+    function saveParticipant() {
+      const id = document.getElementById('editParticipantId').value;
+      const name = document.getElementById('pNamaInput').value.trim();
+      const school = document.getElementById('pSekolahInput').value.trim();
+      const appName = document.getElementById('pAplikasiInput').value.trim();
+      const category = document.getElementById('pKategoriInput').value;
+
+      if (!name || !school || !appName) {
+        showToast('Mohon lengkapi Nama Peserta, Asal Sekolah, dan Nama Aplikasi.', 'error');
+        return;
+      }
+
+      if (id) {
+        const idx = appState.participants.findIndex(p => p.id === id);
+        if (idx !== -1) {
+          appState.participants[idx] = { ...appState.participants[idx], name, school, appName, category };
+          showToast('Data peserta berhasil diperbarui.', 'success');
+        }
+      } else {
+        appState.participants.push({
+          id: 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          name, school, appName, category
+        });
+        showToast('Peserta baru berhasil ditambahkan.', 'success');
+      }
+
+      persistState();
+      closeModal('participantModal');
+      renderStats();
+      renderParticipantsTable();
+      syncPesertaToCloud();
+    }
+
+    function confirmDeleteParticipant(id) {
+      const p = appState.participants.find(x => x.id === id);
+      if (!p) return;
+      openConfirmModal(
+        'Hapus Peserta?',
+        `Data peserta "${p.name}" beserta seluruh nilai jurinya akan dihapus permanen.`,
+        () => {
+          appState.participants = appState.participants.filter(x => x.id !== id);
+          Object.keys(appState.evaluations).forEach(k => {
+            if (k.startsWith(id + '__')) delete appState.evaluations[k];
+          });
+          if (currentEvalParticipantId === id) currentEvalParticipantId = null;
+          persistState();
+          renderStats();
+          renderParticipantsTable();
+          syncPesertaToCloud();
+          showToast('Peserta berhasil dihapus.', 'info');
+        }
+      );
+    }
+
+    // ---- EXCEL PARSER (SheetJS) ----
+    function handleExcelUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const firstSheetName = workbook.SheetNames[0];
+          const worksheet = workbook.Sheets[firstSheetName];
+          const jsonRows = XLSX.utils.sheet_to_json(worksheet, { defval: '' });
+
+          if (!jsonRows || jsonRows.length === 0) {
+            showToast('File Excel kosong atau tidak memiliki data baris.', 'error');
+            return;
+          }
+
+          pendingExcelRows = jsonRows;
+          pendingExcelHeaders = Object.keys(jsonRows[0]);
+
+          document.getElementById('excelFileNameLabel').textContent = `File: ${file.name} (${jsonRows.length} baris ditemukan)`;
+          populateExcelMappingSelectors(pendingExcelHeaders);
+          renderExcelPreview(pendingExcelHeaders, jsonRows.slice(0, 5));
+          openModal('excelMappingModal');
+        } catch (err) {
+          console.error(err);
+          showToast('Gagal membaca file Excel. Pastikan format .xlsx/.xls/.csv valid.', 'error');
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function autoDetectColumn(headers, keywords) {
+      for (const kw of keywords) {
+        const found = headers.find(h => h.toLowerCase().includes(kw));
+        if (found) return found;
+      }
+      return '';
+    }
+
+    function populateExcelMappingSelectors(headers) {
+      const optionsHtml = headers.map(h => `<option value="${escapeHtml(h)}">${escapeHtml(h)}</option>`).join('');
+      const optionalHtml = `<option value="">-- Tidak ada / Default Media Interaktif --</option>` + optionsHtml;
+
+      document.getElementById('mapColNama').innerHTML = optionsHtml;
+      document.getElementById('mapColSekolah').innerHTML = optionsHtml;
+      document.getElementById('mapColAplikasi').innerHTML = optionsHtml;
+      document.getElementById('mapColKategori').innerHTML = optionalHtml;
+
+      const guessNama = autoDetectColumn(headers, ['nama peserta', 'peserta', 'nama lengkap', 'nama', 'pengembang', 'guru', 'siswa']) || headers[0] || '';
+      const guessSekolah = autoDetectColumn(headers, ['asal sekolah', 'sekolah', 'instansi', 'satuan pendidikan', 'unit kerja']) || headers[1] || headers[0] || '';
+      const guessAplikasi = autoDetectColumn(headers, ['nama aplikasi', 'aplikasi', 'judul karya', 'nama karya', 'judul', 'karya', 'produk']) || headers[2] || headers[0] || '';
+      const guessKategori = autoDetectColumn(headers, ['bentuk konten', 'kategori', 'jenis konten', 'jenis', 'tipe']);
+
+      document.getElementById('mapColNama').value = guessNama;
+      document.getElementById('mapColSekolah').value = guessSekolah;
+      document.getElementById('mapColAplikasi').value = guessAplikasi;
+      document.getElementById('mapColKategori').value = guessKategori;
+    }
+
+    function renderExcelPreview(headers, rows) {
+      document.getElementById('excelPreviewHead').innerHTML =
+        `<tr>${headers.map(h => `<th class="py-2 px-3 font-semibold whitespace-nowrap">${escapeHtml(h)}</th>`).join('')}</tr>`;
+      document.getElementById('excelPreviewBody').innerHTML = rows.map(r =>
+        `<tr>${headers.map(h => `<td class="py-2 px-3 whitespace-nowrap max-w-[180px] truncate">${escapeHtml(String(r[h] ?? ''))}</td>`).join('')}</tr>`
+      ).join('');
+    }
+
+    function normalizeCategory(raw) {
+      const val = String(raw || '').toLowerCase();
+      if (val.includes('lab') || val.includes('maya') || val.includes('simulasi')) return 'Lab Maya';
+      if (val.includes('gim') || val.includes('game') || val.includes('edukasi')) return 'Gim Edukasi';
+      return 'Media Interaktif';
+    }
+
+    function confirmExcelImport() {
+      const colNama = document.getElementById('mapColNama').value;
+      const colSekolah = document.getElementById('mapColSekolah').value;
+      const colAplikasi = document.getElementById('mapColAplikasi').value;
+      const colKategori = document.getElementById('mapColKategori').value;
+      const mode = document.querySelector('input[name="excelImportMode"]:checked').value;
+
+      const imported = [];
+      pendingExcelRows.forEach((row, idx) => {
+        const name = String(row[colNama] ?? '').trim();
+        const school = String(row[colSekolah] ?? '').trim();
+        const appName = String(row[colAplikasi] ?? '').trim();
+        const category = colKategori ? normalizeCategory(row[colKategori]) : 'Media Interaktif';
+
+        if (name || appName) {
+          imported.push({
+            id: `px_${Date.now()}_${idx}`,
+            name: name || `Peserta ${idx + 1}`,
+            school: school || '-',
+            appName: appName || '-',
+            category
+          });
+        }
+      });
+
+      if (imported.length === 0) {
+        showToast('Tidak ada baris valid yang dapat diimpor.', 'error');
+        return;
+      }
+
+      if (mode === 'replace') {
+        appState.participants = imported;
+        appState.evaluations = {};
+        currentEvalParticipantId = imported[0].id;
+      } else {
+        appState.participants = [...appState.participants, ...imported];
+      }
+
+      persistState();
+      closeModal('excelMappingModal');
+      renderStats();
+      renderParticipantsTable();
+      syncPesertaToCloud().then(ok => {
+        if (ok) showToast(`Berhasil mengimpor & menyinkronkan ${imported.length} peserta ke Google Sheets!`, 'success');
+        else showToast(`Berhasil mengimpor ${imported.length} peserta (tersimpan lokal).`, 'success');
+      });
+    }
+
+    function downloadExcelTemplate() {
+      const templateData = [
+        { 'Nama Peserta': 'Andi Saputra', 'Asal Sekolah': 'SMA Negeri 1 Gorontalo', 'Nama Aplikasi': 'ChemLab Virtual Titrasi', 'Bentuk Konten': 'Lab Maya' },
+        { 'Nama Peserta': 'Nadia Putri Lestari', 'Asal Sekolah': 'SMP Negeri 2 Gorontalo', 'Nama Aplikasi': 'Petualangan Aksara Nusantara', 'Bentuk Konten': 'Gim Edukasi' },
+        { 'Nama Peserta': 'Rizky Ramadhan', 'Asal Sekolah': 'SMK Negeri 1 Limboto', 'Nama Aplikasi': 'Modul Interaktif Jaringan', 'Bentuk Konten': 'Media Interaktif' }
+      ];
+      const ws = XLSX.utils.json_to_sheet(templateData);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Peserta DIGITARA');
+      XLSX.writeFile(wb, 'Template_DIGITARA_2026.xlsx');
+      showToast('Template Excel berhasil diunduh.', 'success');
+    }
+
+    /**
+     * ============================================================================
+     * 6. FORM PENILAIAN (BENTUK KONTEN + ORISINALITAS)
+     * ============================================================================
+     */
+    function populateEvalParticipantDropdown() {
+      const select = document.getElementById('evalParticipantSelect');
+      const activeJ = getActiveJudge();
+      if (appState.participants.length === 0) {
+        select.innerHTML = `<option value="">-- Belum ada peserta di database --</option>`;
+        return;
+      }
+      select.innerHTML = appState.participants.map(p => {
+        const isDone = activeJ && appState.evaluations[`${p.id}__${activeJ.id}`];
+        const mark = isDone ? '✓ ' : '○ ';
+        return `<option value="${p.id}" ${p.id === currentEvalParticipantId ? 'selected' : ''}>${mark}${escapeHtml(p.name)} — ${escapeHtml(p.appName)}</option>`;
+      }).join('');
+    }
+
+    function loadEvaluationForm(participantId) {
+      const activeJ = getActiveJudge();
+      document.getElementById('formActiveJudgeName').textContent = activeJ ? `${activeJ.name} (${activeJ.role})` : '-';
+
+      const p = appState.participants.find(x => x.id === participantId);
+      if (!p) {
+        document.getElementById('infoNamaPeserta').textContent = '-';
+        document.getElementById('infoAsalSekolah').textContent = '-';
+        document.getElementById('infoNamaAplikasi').textContent = '-';
+        document.getElementById('contentCriteriaContainer').innerHTML = `<p class="p-6 text-center text-sm text-slate-500">Tambahkan atau unggah data peserta terlebih dahulu.</p>`;
+        document.getElementById('originalityCriteriaContainer').innerHTML = '';
+        return;
+      }
+
+      currentEvalParticipantId = p.id;
+      document.getElementById('evalParticipantSelect').value = p.id;
+      document.getElementById('infoNamaPeserta').textContent = p.name;
+      document.getElementById('infoAsalSekolah').textContent = p.school;
+      document.getElementById('infoNamaAplikasi').textContent = p.appName;
+
+      const existing = activeJ ? appState.evaluations[`${p.id}__${activeJ.id}`] : null;
+      const contentType = existing ? existing.contentType : p.category;
+      document.getElementById('evalContentTypeSelect').value = contentType;
+
+      // Load saved scores or initialize empty
+      draftContentScores = existing ? { ...existing.contentScores } : {};
+      draftOriginality = existing ? { ...existing.originality } : {};
+      document.getElementById('evalNotes').value = existing ? (existing.notes || '') : '';
+
+      const savedBadge = document.getElementById('formSavedBadge');
+      if (existing) savedBadge.classList.remove('hidden');
+      else savedBadge.classList.add('hidden');
+
+      renderContentCriteria(contentType);
+      renderOriginalityCriteria();
+      recalculateLiveScores();
+    }
+
+    function onContentTypeChanged(newType) {
+      // Update participant's category too for consistency
+      const p = appState.participants.find(x => x.id === currentEvalParticipantId);
+      if (p) {
+        p.category = newType;
+        persistState();
+      }
+      draftContentScores = {};
+      renderContentCriteria(newType);
+      recalculateLiveScores();
+    }
+
+    function renderContentCriteria(contentType) {
+      const list = CONTENT_CRITERIA[contentType] || CONTENT_CRITERIA['Media Interaktif'];
+      document.getElementById('contentCriteriaTitle').textContent = `Ketentuan Bentuk Konten: ${contentType}`;
+
+      const container = document.getElementById('contentCriteriaContainer');
+      container.innerHTML = list.map((text, idx) => {
+        const selectedVal = draftContentScores[idx] || 0;
+        const buttons = [1, 2, 3, 4].map(score => {
+          const active = selectedVal === score;
+          const cls = active
+            ? 'bg-blue-600 text-white border-blue-600 shadow-sm ring-2 ring-blue-500/30'
+            : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-blue-400';
+          return `<button type="button" onclick="setContentScore(${idx}, ${score})" class="w-10 h-10 rounded-xl border font-bold text-sm transition-all cursor-pointer ${cls}">${score}</button>`;
+        }).join('');
+
+        return `
+          <div class="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors">
+            <div class="flex items-start gap-3">
+              <span class="w-7 h-7 rounded-lg bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
+              <p class="text-sm text-slate-700 dark:text-slate-200 leading-relaxed">${escapeHtml(text)}</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0 self-end sm:self-center">
+              ${buttons}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function setContentScore(index, score) {
+      draftContentScores[index] = score;
+      const contentType = document.getElementById('evalContentTypeSelect').value;
+      renderContentCriteria(contentType);
+      recalculateLiveScores();
+    }
+
+    function renderOriginalityCriteria() {
+      const container = document.getElementById('originalityCriteriaContainer');
+      container.innerHTML = ORIGINALITY_CRITERIA.map(item => {
+        const val = draftOriginality[item.key]; // true, false, or undefined
+        const yesCls = val === true
+          ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
+          : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-emerald-400';
+        const noCls = val === false
+          ? 'bg-rose-600 text-white border-rose-600 shadow-sm'
+          : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-rose-400';
+
+        return `
+          <div class="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors">
+            <div class="flex items-start gap-3">
+              <span class="w-7 h-7 rounded-lg bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 text-xs font-extrabold uppercase flex items-center justify-center shrink-0 mt-0.5">${item.key}</span>
+              <p class="text-sm text-slate-700 dark:text-slate-200 leading-relaxed">${escapeHtml(item.text)}</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0 self-end sm:self-center">
+              <button type="button" onclick="setOriginality('${item.key}', true)" class="px-3 py-2 rounded-xl border text-xs font-bold transition-all cursor-pointer ${yesCls}">
+                <i class="fa-solid fa-check mr-1"></i> Memenuhi
+              </button>
+              <button type="button" onclick="setOriginality('${item.key}', false)" class="px-3 py-2 rounded-xl border text-xs font-bold transition-all cursor-pointer ${noCls}">
+                <i class="fa-solid fa-xmark mr-1"></i> Tidak
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function setOriginality(key, value) {
+      draftOriginality[key] = value;
+      renderOriginalityCriteria();
+      recalculateLiveScores();
+    }
+
+    function markAllOriginality(value) {
+      ORIGINALITY_CRITERIA.forEach(item => {
+        draftOriginality[item.key] = value;
+      });
+      renderOriginalityCriteria();
+      recalculateLiveScores();
+    }
+
+    function computeScores(contentType, contentScoresObj, originalityObj) {
+      const list = CONTENT_CRITERIA[contentType] || CONTENT_CRITERIA['Media Interaktif'];
+      const totalItems = list.length;
+      let sumContent = 0;
+      let filledContent = 0;
+
+      for (let i = 0; i < totalItems; i++) {
+        const s = Number(contentScoresObj[i] || 0);
+        if (s > 0) {
+          sumContent += s;
+          filledContent++;
+        }
+      }
+      const contentScore = totalItems > 0 ? (sumContent / (totalItems * 4)) * 100 : 0;
+
+      let metOrig = 0;
+      let hasViolation = false;
+      ORIGINALITY_CRITERIA.forEach(item => {
+        if (originalityObj[item.key] === true) metOrig++;
+        if (originalityObj[item.key] === false) hasViolation = true;
+      });
+      const origScore = (metOrig / ORIGINALITY_CRITERIA.length) * 100;
+
+      // Bobot: 70% Bentuk Konten + 30% Orisinalitas
+      const finalScore = (contentScore * 0.70) + (origScore * 0.30);
+
+      return {
+        contentScore,
+        origScore,
+        finalScore,
+        filledContent,
+        totalItems,
+        metOrig,
+        hasViolation
+      };
+    }
+
+    function getPredikat(score) {
+      if (score >= 90) return { label: 'Sangat Unggul', cls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300' };
+      if (score >= 80) return { label: 'Unggul / Baik', cls: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300' };
+      if (score >= 70) return { label: 'Cukup Baik', cls: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300' };
+      if (score > 0) return { label: 'Perlu Pembinaan', cls: 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300' };
+      return { label: 'Belum Dinilai', cls: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400' };
+    }
+
+    function recalculateLiveScores() {
+      const contentType = document.getElementById('evalContentTypeSelect').value;
+      const calc = computeScores(contentType, draftContentScores, draftOriginality);
+
+      document.getElementById('liveFinalScore').textContent = calc.finalScore.toFixed(2);
+      document.getElementById('liveContentScore').textContent = calc.contentScore.toFixed(2);
+      document.getElementById('liveContentBar').style.width = `${calc.contentScore}%`;
+      document.getElementById('liveContentProgress').textContent = `${calc.filledContent} dari ${calc.totalItems} indikator terisi`;
+
+      document.getElementById('liveOrigScore').textContent = calc.origScore.toFixed(2);
+      document.getElementById('liveOrigBar').style.width = `${calc.origScore}%`;
+      document.getElementById('liveOrigProgress').textContent = `${calc.metOrig} dari ${ORIGINALITY_CRITERIA.length} ketentuan memenuhi`;
+
+      const pred = getPredikat(calc.finalScore);
+      const badge = document.getElementById('livePredikatBadge');
+      badge.textContent = pred.label;
+      badge.className = `px-2.5 py-1 rounded-full text-xs font-bold ${pred.cls}`;
+
+      const warnBox = document.getElementById('origWarningBox');
+      if (calc.hasViolation) warnBox.classList.remove('hidden');
+      else warnBox.classList.add('hidden');
+    }
+
+    function resetCurrentForm() {
+      draftContentScores = {};
+      draftOriginality = {};
+      document.getElementById('evalNotes').value = '';
+      const contentType = document.getElementById('evalContentTypeSelect').value;
+      renderContentCriteria(contentType);
+      renderOriginalityCriteria();
+      recalculateLiveScores();
+      showToast('Formulir direset (belum disimpan).', 'info');
+    }
+
+    async function saveEvaluation() {
+      if (!currentEvalParticipantId) {
+        showToast('Pilih peserta terlebih dahulu.', 'error');
+        return;
+      }
+      const activeJ = getActiveJudge();
+      if (!activeJ) {
+        showToast('Tambahkan juri terlebih dahulu.', 'error');
+        return;
+      }
+
+      const contentType = document.getElementById('evalContentTypeSelect').value;
+      const calc = computeScores(contentType, draftContentScores, draftOriginality);
+
+      if (calc.filledContent < calc.totalItems) {
+        showToast(`Lengkapi seluruh indikator Bentuk Konten (${calc.filledContent}/${calc.totalItems} terisi).`, 'error');
+        return;
+      }
+
+      const filledOrig = ORIGINALITY_CRITERIA.filter(i => draftOriginality[i.key] !== undefined).length;
+      if (filledOrig < ORIGINALITY_CRITERIA.length) {
+        showToast(`Lengkapi seluruh checklist Ketentuan Orisinalitas (${filledOrig}/${ORIGINALITY_CRITERIA.length} terisi).`, 'error');
+        return;
+      }
+
+      const key = `${currentEvalParticipantId}__${activeJ.id}`;
+      const evalRecord = {
+        participantId: currentEvalParticipantId,
+        judgeId: activeJ.id,
+        contentType,
+        contentScores: { ...draftContentScores },
+        originality: { ...draftOriginality },
+        contentScore: Number(calc.contentScore.toFixed(2)),
+        origScore: Number(calc.origScore.toFixed(2)),
+        finalScore: Number(calc.finalScore.toFixed(2)),
+        hasOrigViolation: calc.hasViolation,
+        notes: document.getElementById('evalNotes').value.trim(),
+        updatedAt: new Date().toISOString()
+      };
+
+      appState.evaluations[key] = evalRecord;
+      persistState();
+      populateEvalParticipantDropdown();
+      document.getElementById('formSavedBadge').classList.remove('hidden');
+      renderStats();
+
+      // Kirim otomatis ke Google Sheets
+      const p = appState.participants.find(x => x.id === currentEvalParticipantId);
+      const sent = await kirimPenilaianKeSheet({
+        idPeserta: currentEvalParticipantId,
+        namaPeserta: p ? p.name : '-',
+        asalSekolah: p ? p.school : '-',
+        namaAplikasi: p ? p.appName : '-',
+        bentukKonten: contentType,
+        namaJuri: activeJ.name,
+        skorKonten: evalRecord.contentScore,
+        skorOrisinalitas: evalRecord.origScore,
+        nilaiAkhir: evalRecord.finalScore,
+        detail: {
+          judgeId: activeJ.id,
+          contentScores: evalRecord.contentScores,
+          originality: evalRecord.originality,
+          hasOrigViolation: evalRecord.hasOrigViolation
+        },
+        catatan: evalRecord.notes
+      });
+
+      if (sent) {
+        showToast(`Nilai berhasil disimpan & tersinkron ke Google Sheets oleh ${activeJ.name}!`, 'success');
+      } else {
+        showToast(`Nilai tersimpan di perangkat (gagal kirim ke Google Sheets, cek koneksi).`, 'info');
+      }
+    }
+
+    function goToNextUnscored() {
+      const activeJ = getActiveJudge();
+      if (!activeJ || appState.participants.length === 0) return;
+
+      const unscored = appState.participants.find(p =>
+        p.id !== currentEvalParticipantId && !appState.evaluations[`${p.id}__${activeJ.id}`]
+      );
+
+      if (unscored) {
+        loadEvaluationForm(unscored.id);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        showToast(`Memuat peserta: ${unscored.name}`, 'info');
+      } else {
+        showToast('Semua peserta sudah dinilai oleh juri aktif ini!', 'success');
+      }
+    }
+
+    /**
+     * ============================================================================
+     * 7. REKAP NILAI SEMUA JURI, RANKING & EKSPOR EXCEL
+     * ============================================================================
+     */
+    function buildRecapData() {
+      const rows = appState.participants.map(p => {
+        const judgeScores = {};
+        let sum = 0;
+        let count = 0;
+        let anyOrigViolation = false;
+
+        appState.judges.forEach(j => {
+          const ev = appState.evaluations[`${p.id}__${j.id}`];
+          if (ev) {
+            judgeScores[j.id] = ev;
+            sum += ev.finalScore;
+            count++;
+            if (ev.hasOrigViolation) anyOrigViolation = true;
+          } else {
+            judgeScores[j.id] = null;
+          }
+        });
+
+        const avg = count > 0 ? sum / count : 0;
+        return {
+          participant: p,
+          judgeScores,
+          scoredCount: count,
+          average: avg,
+          anyOrigViolation
+        };
+      });
+
+      // Assign rank based on average descending
+      const sortedForRank = [...rows].sort((a, b) => b.average - a.average);
+      sortedForRank.forEach((item, index) => {
+        item.rank = item.scoredCount > 0 ? index + 1 : null;
+      });
+
+      return rows;
+    }
+
+    function renderRecapTable() {
+      const thead = document.getElementById('recapTableHead');
+      const tbody = document.getElementById('recapTableBody');
+      const query = (document.getElementById('recapSearchInput').value || '').toLowerCase().trim();
+      const catFilter = document.getElementById('recapCategoryFilter').value;
+      const sortBy = document.getElementById('recapSortSelect').value;
+
+      // Build dynamic header with every judge column
+      const judgeCols = appState.judges.map((j, i) =>
+        `<th class="py-3.5 px-3 font-semibold text-center whitespace-nowrap" title="${escapeHtml(j.name)}">
+           <div>Juri ${i + 1}</div>
+           <div class="text-[10px] font-normal normal-case text-slate-400 max-w-[110px] truncate mx-auto">${escapeHtml(j.name)}</div>
+         </th>`
+      ).join('');
+
+      thead.innerHTML = `
+        <tr class="bg-slate-50 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 text-xs uppercase tracking-wider border-b border-slate-200 dark:border-slate-800">
+          <th class="py-3.5 px-4 font-semibold text-center w-16">Rank</th>
+          <th class="py-3.5 px-4 font-semibold">Peserta & Sekolah</th>
+          <th class="py-3.5 px-4 font-semibold">Nama Aplikasi</th>
+          <th class="py-3.5 px-4 font-semibold">Konten</th>
+          ${judgeCols}
+          <th class="py-3.5 px-4 font-semibold text-center">Rata-Rata</th>
+          <th class="py-3.5 px-4 font-semibold text-center no-print">Detail</th>
+        </tr>
+      `;
+
+      let data = buildRecapData().filter(item => {
+        const p = item.participant;
+        const matchQ = !query ||
+          p.name.toLowerCase().includes(query) ||
+          p.school.toLowerCase().includes(query) ||
+          p.appName.toLowerCase().includes(query);
+        const matchC = catFilter === 'ALL' || p.category === catFilter;
+        return matchQ && matchC;
+      });
+
+      if (sortBy === 'rank') {
+        data.sort((a, b) => b.average - a.average);
+      } else if (sortBy === 'name') {
+        data.sort((a, b) => a.participant.name.localeCompare(b.participant.name));
+      } else if (sortBy === 'school') {
+        data.sort((a, b) => a.participant.school.localeCompare(b.participant.school));
+      }
+
+      if (data.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="${6 + appState.judges.length}" class="py-10 text-center text-slate-500">Tidak ada data rekap untuk ditampilkan.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = data.map(item => {
+        const p = item.participant;
+        let rankBadge = `<span class="text-slate-400 font-semibold">-</span>`;
+        if (item.rank === 1) rankBadge = `<span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-amber-400 text-slate-950 font-extrabold shadow-sm"><i class="fa-solid fa-crown text-xs"></i></span>`;
+        else if (item.rank === 2) rankBadge = `<span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-slate-300 text-slate-900 font-extrabold">2</span>`;
+        else if (item.rank === 3) rankBadge = `<span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-amber-700 text-white font-extrabold">3</span>`;
+        else if (item.rank) rankBadge = `<span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-xs">${item.rank}</span>`;
+
+        const judgeCells = appState.judges.map(j => {
+          const ev = item.judgeScores[j.id];
+          if (!ev) return `<td class="py-3.5 px-3 text-center text-slate-400 text-xs">-</td>`;
+          const warn = ev.hasOrigViolation ? `<i class="fa-solid fa-triangle-exclamation text-rose-500 ml-1" title="Catatan Orisinalitas"></i>` : '';
+          return `<td class="py-3.5 px-3 text-center font-semibold text-slate-800 dark:text-slate-200">${ev.finalScore.toFixed(2)}${warn}</td>`;
+        }).join('');
+
+        const avgText = item.scoredCount > 0 ? item.average.toFixed(2) : '-';
+        const avgCls = item.scoredCount > 0
+          ? 'bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800'
+          : 'bg-slate-100 dark:bg-slate-800 text-slate-400';
+
+        return `
+          <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors cursor-pointer" onclick="openRecapDetail('${p.id}')">
+            <td class="py-3.5 px-4 text-center">${rankBadge}</td>
+            <td class="py-3.5 px-4">
+              <div class="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                ${escapeHtml(p.name)}
+                ${item.anyOrigViolation ? '<span class="px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-900/50 text-rose-600 dark:text-rose-300 text-[10px] font-bold">Cek Orisinalitas</span>' : ''}
+              </div>
+              <div class="text-xs text-slate-500 dark:text-slate-400">${escapeHtml(p.school)}</div>
+            </td>
+            <td class="py-3.5 px-4 font-semibold text-blue-700 dark:text-blue-400">${escapeHtml(p.appName)}</td>
+            <td class="py-3.5 px-4 whitespace-nowrap">${getCategoryBadge(p.category)}</td>
+            ${judgeCells}
+            <td class="py-3.5 px-4 text-center">
+              <span class="inline-block px-3 py-1 rounded-xl font-extrabold text-sm ${avgCls}">${avgText}</span>
+              <div class="text-[10px] text-slate-400 mt-0.5">${item.scoredCount}/${appState.judges.length} juri</div>
+            </td>
+            <td class="py-3.5 px-4 text-center no-print">
+              <button type="button" onclick="event.stopPropagation(); openRecapDetail('${p.id}')" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-blue-600 hover:text-white text-slate-700 dark:text-slate-300 text-xs font-semibold transition-colors">
+                Rincian
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function openRecapDetail(participantId) {
+      const p = appState.participants.find(x => x.id === participantId);
+      if (!p) return;
+
+      document.getElementById('detailModalTitle').textContent = p.name;
+      document.getElementById('detailModalSubtitle').textContent = `${p.school} • ${p.appName} (${p.category})`;
+
+      const body = document.getElementById('detailModalBody');
+      body.innerHTML = appState.judges.map((j, idx) => {
+        const ev = appState.evaluations[`${p.id}__${j.id}`];
+        if (!ev) {
+          return `
+            <div class="p-4 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 flex items-center justify-between text-sm text-slate-500">
+              <div>
+                <p class="font-bold text-slate-700 dark:text-slate-300">Juri ${idx + 1}: ${escapeHtml(j.name)}</p>
+                <p class="text-xs">${escapeHtml(j.role)}</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-semibold">Belum Menilai</span>
+            </div>
+          `;
+        }
+
+        const origBadge = ev.hasOrigViolation
+          ? `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300 text-xs font-bold">Ada Catatan Orisinalitas</span>`
+          : `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300 text-xs font-bold">Orisinalitas Memenuhi</span>`;
+
+        return `
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p class="font-bold text-slate-900 dark:text-white">Juri ${idx + 1}: ${escapeHtml(j.name)}</p>
+                <p class="text-xs text-slate-500 dark:text-slate-400">${escapeHtml(j.role)} • Dinilai sebagai: <strong>${escapeHtml(ev.contentType)}</strong></p>
+              </div>
+              <div class="text-right">
+                <span class="text-2xl font-extrabold text-blue-600 dark:text-blue-400">${ev.finalScore.toFixed(2)}</span>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <div class="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                <span class="text-slate-500 block">Bentuk Konten (70%)</span>
+                <span class="font-bold text-slate-900 dark:text-white text-sm">${ev.contentScore.toFixed(2)}</span>
+              </div>
+              <div class="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                <span class="text-slate-500 block">Orisinalitas (30%)</span>
+                <span class="font-bold text-slate-900 dark:text-white text-sm">${ev.origScore.toFixed(2)}</span>
+              </div>
+            </div>
+            <div class="flex items-center justify-between">
+              ${origBadge}
+              <span class="text-[11px] text-slate-400">${new Date(ev.updatedAt).toLocaleString('id-ID')}</span>
+            </div>
+            ${ev.notes ? `<div class="p-3 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-300"><strong>Catatan Juri:</strong> ${escapeHtml(ev.notes)}</div>` : ''}
+          </div>
+        `;
+      }).join('');
+
+      openModal('detailRecapModal');
+    }
+
+    function exportRecapToExcel() {
+      const recap = buildRecapData().sort((a, b) => b.average - a.average);
+      if (recap.length === 0) {
+        showToast('Tidak ada data untuk diekspor.', 'error');
+        return;
+      }
+
+      const exportRows = recap.map(item => {
+        const row = {
+          'Peringkat': item.rank || '-',
+          'Nama Peserta': item.participant.name,
+          'Asal Sekolah': item.participant.school,
+          'Nama Aplikasi': item.participant.appName,
+          'Bentuk Konten': item.participant.category
+        };
+        appState.judges.forEach((j, idx) => {
+          const ev = item.judgeScores[j.id];
+          row[`Juri ${idx + 1} (${j.name})`] = ev ? Number(ev.finalScore.toFixed(2)) : '-';
+        });
+        row['Jumlah Juri Menilai'] = `${item.scoredCount}/${appState.judges.length}`;
+        row['Rata-Rata Nilai'] = item.scoredCount > 0 ? Number(item.average.toFixed(2)) : 0;
+        row['Status Orisinalitas'] = item.anyOrigViolation ? 'Perlu Verifikasi' : (item.scoredCount > 0 ? 'Memenuhi' : 'Belum Dinilai');
+        return row;
+      });
+
+      const ws = XLSX.utils.json_to_sheet(exportRows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Rekap DIGITARA 2026');
+      XLSX.writeFile(wb, `Rekap_Penilaian_DIGITARA_2026_${new Date().toISOString().slice(0, 10)}.xlsx`);
+      showToast('File Excel rekap nilai berhasil diunduh!', 'success');
+    }
+
+    /**
+     * ============================================================================
+     * 8. KELOLA JURI & BACKUP/RESTORE JSON
+     * ============================================================================
+     */
+    function renderJudgesList() {
+      const container = document.getElementById('judgesListContainer');
+      container.innerHTML = appState.judges.map((j, idx) => {
+        const isActive = j.id === appState.activeJudgeId;
+        const evalCount = appState.participants.filter(p => appState.evaluations[`${p.id}__${j.id}`]).length;
+
+        return `
+          <div class="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition-colors">
+            <div class="flex items-center gap-3.5">
+              <div class="w-11 h-11 rounded-xl ${isActive ? 'bg-blue-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'} font-extrabold flex items-center justify-center shrink-0">
+                J${idx + 1}
+              </div>
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h4 class="font-bold text-slate-900 dark:text-white">${escapeHtml(j.name)}</h4>
+                  ${isActive ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300">Juri Aktif</span>' : ''}
+                </div>
+                <p class="text-xs text-slate-500 dark:text-slate-400">${escapeHtml(j.role || 'Dewan Juri DIGITARA 2026')} • Telah menilai <strong>${evalCount}/${appState.participants.length}</strong> peserta</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 self-end sm:self-center">
+              ${!isActive ? `<button onclick="setActiveJudge('${j.id}')" class="px-3 py-1.5 rounded-lg bg-blue-50 dark:bg-blue-900/30 hover:bg-blue-600 hover:text-white text-blue-700 dark:text-blue-300 text-xs font-semibold transition-colors cursor-pointer">Gunakan</button>` : ''}
+              <button onclick="editJudge('${j.id}')" class="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 cursor-pointer" title="Edit Juri">
+                <i class="fa-solid fa-pencil text-xs"></i>
+              </button>
+              <button onclick="confirmDeleteJudge('${j.id}')" class="p-2 rounded-lg bg-rose-50 dark:bg-rose-900/30 hover:bg-rose-100 dark:hover:bg-rose-900/50 text-rose-600 dark:text-rose-400 cursor-pointer" title="Hapus Juri">
+                <i class="fa-solid fa-trash text-xs"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function saveJudge() {
+      const id = document.getElementById('editJudgeId').value;
+      const name = document.getElementById('judgeNameInput').value.trim();
+      const role = document.getElementById('judgeRoleInput').value.trim() || 'Dewan Juri DIGITARA 2026';
+
+      if (!name) {
+        showToast('Nama juri tidak boleh kosong.', 'error');
+        return;
+      }
+
+      if (id) {
+        const idx = appState.judges.findIndex(j => j.id === id);
+        if (idx !== -1) appState.judges[idx] = { ...appState.judges[idx], name, role };
+        showToast('Data juri diperbarui.', 'success');
+      } else {
+        appState.judges.push({
+          id: 'j_' + Date.now(),
+          name,
+          role
+        });
+        showToast('Juri baru berhasil ditambahkan.', 'success');
+      }
+
+      persistState();
+      resetJudgeForm();
+      renderHeaderJudges();
+      renderJudgesList();
+      renderStats();
+      syncJuriToCloud();
+    }
+
+    function editJudge(id) {
+      const j = appState.judges.find(x => x.id === id);
+      if (!j) return;
+      document.getElementById('editJudgeId').value = j.id;
+      document.getElementById('judgeNameInput').value = j.name;
+      document.getElementById('judgeRoleInput').value = j.role;
+      document.getElementById('judgeFormTitle').textContent = 'Edit Data Juri';
+      document.getElementById('cancelJudgeEditBtn').classList.remove('hidden');
+    }
+
+    function resetJudgeForm() {
+      document.getElementById('editJudgeId').value = '';
+      document.getElementById('judgeNameInput').value = '';
+      document.getElementById('judgeRoleInput').value = '';
+      document.getElementById('judgeFormTitle').textContent = 'Tambah Juri Penilai';
+      document.getElementById('cancelJudgeEditBtn').classList.add('hidden');
+    }
+
+    function confirmDeleteJudge(id) {
+      if (appState.judges.length <= 1) {
+        showToast('Minimal harus ada 1 juri di dalam sistem.', 'error');
+        return;
+      }
+      const j = appState.judges.find(x => x.id === id);
+      openConfirmModal(
+        'Hapus Juri?',
+        `Juri "${j.name}" dan seluruh nilai yang pernah diinput oleh juri ini akan dihapus.`,
+        () => {
+          appState.judges = appState.judges.filter(x => x.id !== id);
+          Object.keys(appState.evaluations).forEach(k => {
+            if (k.endsWith('__' + id)) delete appState.evaluations[k];
+          });
+          if (appState.activeJudgeId === id) {
+            appState.activeJudgeId = appState.judges[0].id;
+          }
+          persistState();
+          renderHeaderJudges();
+          renderJudgesList();
+          renderStats();
+          syncJuriToCloud();
+          showToast('Juri berhasil dihapus.', 'info');
+        }
+      );
+    }
+
+    function exportBackupJSON() {
+      const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Backup_DIGITARA_2026_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('File Backup JSON berhasil diunduh.', 'success');
+    }
+
+    function importBackupJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!Array.isArray(parsed.participants) || !Array.isArray(parsed.judges)) {
+            throw new Error('Format tidak sesuai');
+          }
+          appState = { ...appState, ...parsed };
+          persistState();
+          applyDarkMode();
+          renderHeaderJudges();
+          switchTab(currentTab);
+          showToast('Data berhasil dipulihkan dari Backup JSON!', 'success');
+        } catch (err) {
+          showToast('File JSON tidak valid.', 'error');
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    /**
+     * ============================================================================
+     * 9. UI HELPERS (MODALS, TOASTS, ESCAPE HTML)
+     * ============================================================================
+     */
+    function openModal(id) {
+      const el = document.getElementById(id);
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    }
+
+    function openConfirmModal(title, message, onConfirm) {
+      document.getElementById('confirmModalTitle').textContent = title;
+      document.getElementById('confirmModalMessage').textContent = message;
+      const btn = document.getElementById('confirmModalActionBtn');
+      const newBtn = btn.cloneNode(true);
+      btn.parentNode.replaceChild(newBtn, btn);
+      newBtn.addEventListener('click', () => {
+        closeModal('confirmModal');
+        onConfirm();
+      });
+      openModal('confirmModal');
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const styles = {
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-rose-600 text-white',
+        info: 'bg-slate-800 dark:bg-slate-700 text-white'
+      };
+      const icons = {
+        success: 'fa-circle-check',
+        error: 'fa-circle-exclamation',
+        info: 'fa-circle-info'
+      };
+
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg text-sm font-semibold transition-all duration-300 ${styles[type] || styles.info}`;
+      toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info}"></i><span>${escapeHtml(message)}</span>`;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    /**
+     * ============================================================================
+     * 10. INITIALIZATION
+     * ============================================================================
+     */
+    window.addEventListener('DOMContentLoaded', () => {
+      applyDarkMode();
+      renderHeaderJudges();
+      switchTab('database');
+      syncFromCloud(true);
+    });
+  </script>
+</body>
+</html>
